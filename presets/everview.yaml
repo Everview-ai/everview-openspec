@@ -1,0 +1,52 @@
+# Everview preset for OpenSpec. Link it with:
+#   openspec preset add everview https://github.com/Everview-ai/everview-openspec
+schema: spec-driven
+
+lifecycle:
+  actions:
+    everview-bind:
+      title: Name the work item in the change
+      description: Writes the work item's key into the change's .openspec.yaml, so Everview connects the two.
+      instructions: |
+        Find the work item this change belongs to: a key the user gave (such as EV-88), the key in the current
+        branch's name, or the item an Everview session in this conversation is tracking.
+        If there is none, skip this action. If more than one could fit, ask the user once.
+        In the change's .openspec.yaml, add the top-level key x-everview with item set to that key:
+          x-everview:
+            item: EV-88
+        Keep every other line of the file. If x-everview already names an item, leave it unchanged.
+        Do not create, edit or move the work item.
+
+    everview-readiness:
+      title: Compare the change with its work item before implementing
+      description: Reads the work item's acceptance criteria and open questions and lists what does not line up.
+      instructions: |
+        Read x-everview.item in the change's .openspec.yaml. If it is missing, skip this action.
+        If this conversation has no Everview tools, say so in one line and continue.
+        Read the work item's brief: its acceptance criteria and the questions still open on it.
+        Report three lists, each empty or short: acceptance criteria that no requirement of this change carries,
+        requirements that no acceptance criterion asks for, and open questions the change's design depends on.
+        If an open question blocks the design, ask the user how to proceed before editing code. Otherwise continue.
+        Change nothing in Everview and nothing in the change's requirements.
+
+    everview-report:
+      title: Record the archived change on its work item
+      description: Adds one line to the work item's memory saying where the archived change is.
+      instructions: |
+        Read x-everview.item in the archived change's .openspec.yaml. If it is missing, skip this action.
+        If this conversation has no Everview session on that work item, skip this action: Everview reads the archive
+        from the repository by itself.
+        Record one line in the work item's memory: the change's name, its archive folder, and how many requirements
+        it added, modified and removed. If a line naming this archive folder is already there, skip.
+        Never change the work item's status, criteria or description, and never mark it done.
+
+  triggers:
+    - on: change.create.completed
+      action: everview-bind
+      mode: auto
+    - on: change.apply.before
+      action: everview-readiness
+      mode: suggest
+    - on: change.archive.completed
+      action: everview-report
+      mode: suggest
