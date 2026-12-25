@@ -1,0 +1,24 @@
+# An example for your own repository: checks every OpenSpec change and spec on a pull request that touches openspec/.
+# Copy it to .github/workflows/ and pin the OpenSpec version your team uses.
+name: OpenSpec
+
+on:
+  pull_request:
+    paths:
+      - 'openspec/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      # Pin the version your team uses.
+      - run: npx -y @fission-ai/openspec@2.4.2 validate --all --strict
